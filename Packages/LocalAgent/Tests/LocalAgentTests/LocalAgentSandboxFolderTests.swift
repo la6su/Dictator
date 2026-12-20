@@ -28,6 +28,10 @@ final class LocalAgentSandboxFolderTests: LocalAgentTestCase {
     }
 
     func testTheDirectBuildStillManagesTheApp() {
+        #if arch(x86_64)
+        XCTAssertFalse(DictatorInstaller.managesApp)
+        #else
         XCTAssertEqual(DictatorInstaller.managesApp, !LocalAgentClient.isSandboxed)
+        #endif
     }
 }
