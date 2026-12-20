@@ -68,15 +68,35 @@ public struct DictatorInstallerState: Equatable {
 public final class DictatorInstaller {
     public static let shared = DictatorInstaller()
     public static var updatesSource = "qwekfojklhr"
-    public static var runsOnThisMac: Bool {
+    static var supportsReleaseAssets: Bool {
         #if arch(arm64)
         return ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0))
         #else
         return false
         #endif
     }
+
+    static func supportsLocalIntelBuild(architectures: [NSNumber], systemMajor: Int) -> Bool {
+        return systemMajor >= 14 && architectures.contains { $0.intValue == NSBundleExecutableArchitectureX86_64 }
+    }
+
+    public static var runsOnThisMac: Bool {
+        #if arch(x86_64)
+        guard let app = lookup(), let architectures = Bundle(url: app.url)?.executableArchitectures else {
+            return false
+        }
+        return supportsLocalIntelBuild(architectures: architectures, systemMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+        #else
+        return supportsReleaseAssets
+        #endif
+    }
+
     public static var managesApp: Bool {
+        #if arch(x86_64)
+        return false
+        #else
         return !LocalAgentClient.isSandboxed
+        #endif
     }
     static let stallTimeout: Double = 120
     static let quitTimeout: Double = 60
@@ -215,6 +235,10 @@ public final class DictatorInstaller {
             return
         }
         refresh()
+        #if arch(x86_64)
+        update { $0.notice = .local }
+        return
+        #else
         log("checking for updates")
         update {
             $0.task = .checking
@@ -235,6 +259,7 @@ public final class DictatorInstaller {
         }, error: { [weak self] error in
             self?.fail(DictatorInstaller.text(error))
         }))
+        #endif
     }
 
     public func showReleasePage(account: Account, open: @escaping (String) -> Void) {

@@ -152,9 +152,19 @@ final class DictatorAssetFetcherTests: LocalAgentTestCase {
         settle()
         XCTAssertEqual(channel.calls.count, 1)
         #if arch(x86_64)
-        XCTAssertFalse(DictatorInstaller.runsOnThisMac, "never on Intel")
+        XCTAssertFalse(DictatorInstaller.supportsReleaseAssets)
         #else
         XCTAssertEqual(DictatorInstaller.runsOnThisMac, ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0)))
         #endif
+    }
+
+    func testIntelRequiresALocalExecutableForTheHost() {
+        let intel = NSNumber(value: NSBundleExecutableArchitectureX86_64)
+        let arm = NSNumber(value: 0x0100000c)
+        XCTAssertFalse(DictatorInstaller.supportsLocalIntelBuild(architectures: [], systemMajor: 14))
+        XCTAssertFalse(DictatorInstaller.supportsLocalIntelBuild(architectures: [arm], systemMajor: 14))
+        XCTAssertFalse(DictatorInstaller.supportsLocalIntelBuild(architectures: [intel], systemMajor: 13))
+        XCTAssertTrue(DictatorInstaller.supportsLocalIntelBuild(architectures: [intel], systemMajor: 14))
+        XCTAssertTrue(DictatorInstaller.supportsLocalIntelBuild(architectures: [arm, intel], systemMajor: 15))
     }
 }
